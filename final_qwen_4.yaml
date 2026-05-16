@@ -1,0 +1,60 @@
+
+
+base_model: Qwen/Qwen3-4B-Instruct-2507
+model_type: AutoModelForCausalLM
+tokenizer_type: AutoTokenizer
+trust_remote_code: true
+
+# 📂 저장 경로를 최상단에 명시합니다.
+output_dir: ./qwen-4b-out
+
+# 📊 WandB 설정
+wandb_project: final_eval
+wandb_run_id: Qwen3-4B-eval
+
+datasets:
+  - path: train_final.jsonl
+    type: alpaca
+
+# 🎯 학습 전략
+num_epochs: 5
+sequence_len: 1024
+sample_packing: true
+pad_to_sequence_len: true
+
+# 16GB VRAM 기준 최적 배치
+micro_batch_size: 2
+gradient_accumulation_steps: 8
+learning_rate: 2e-5
+lr_scheduler: cosine
+
+# 💾 저장 전략 (3, 4, 5에폭 유지)
+evaluation_strategy: steps
+eval_steps: 20
+save_strategy: steps
+save_steps: 20
+save_total_limit: 3
+
+val_set_size: 0.1
+# 🚨 최적 모델 및 조기 종료 핵심 세팅
+load_best_model_at_end: true
+early_stopping_patience: 5    # 3번(300스텝) 동안 안 좋아지면 컷!
+early_stopping_stall_threshold: 0 # 이 정도 수치 변화 없으면 정체된 걸로 간주
+
+adapter: lora
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.05
+
+# ✅ Qwen 표준 타겟 모듈
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+
+bf16: true
+gradient_checkpointing: true

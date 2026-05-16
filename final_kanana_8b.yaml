@@ -1,0 +1,50 @@
+base_model: kakaocorp/kanana-1.5-8b-instruct-2505
+model_type: LlamaForCausalLM # Kanana는 Llama 기반 아키텍처 사용
+tokenizer_type: AutoTokenizer
+
+load_in_4bit: true
+adapter: qlora
+
+# 📊 WandB 설정
+wandb_project: final_eval
+wandb_run_id: kanana-8b
+
+datasets:
+  - path: train_final.jsonl
+    type: alpaca
+
+output_dir: ./kanana-8b-sql-out
+
+# 🚀 메모리 최적화 (8B용 타이트한 세팅)
+sequence_len: 1024
+sample_packing: true
+flash_attention: true
+
+lora_r: 64
+lora_alpha: 128
+lora_target_linear: true # 모든 리니어 레이어를 타겟팅하여 성능 극대화
+
+# 💡 VRAM이 16GB 수준이라면 배치를 줄이고 그래디언트 누적을 늘리세요
+micro_batch_size: 1
+gradient_accumulation_steps: 16
+learning_rate: 0.0001
+num_epochs: 5
+bf16: true
+gradient_checkpointing: true
+
+# 💾 저장 전략 (3, 4, 5에폭 유지)
+evaluation_strategy: steps
+eval_steps: 20
+save_strategy: steps
+save_steps: 20
+save_total_limit: 3
+
+val_set_size: 0.1
+# 🚨 최적 모델 및 조기 종료 핵심 세팅
+load_best_model_at_end: true
+early_stopping_patience: 5    # 3번(300스텝) 동안 안 좋아지면 컷!
+early_stopping_stall_threshold: 0 # 이 정도 수치 변화 없으면 정체된 걸로 간주
+
+# 기타 필수 설정
+metric_for_best_model: eval_loss
+greater_is_better: false

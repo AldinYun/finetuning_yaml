@@ -1,0 +1,59 @@
+base_model: google/gemma-2-2b-it
+model_type: Gemma2ForCausalLM
+tokenizer_type: AutoTokenizer
+
+# 📂 저장 경로를 확실히 잡아줍니다.
+output_dir: ./gemma-sql-out
+
+# 📊 WandB 설정
+wandb_project: final_eval
+wandb_run_id: gemma-2-2b-eval
+
+datasets:
+  - path: train_final.jsonl
+    type: alpaca
+
+num_epochs: 5
+sequence_len: 1024
+sample_packing: true
+
+# Gemma-2 2.4B급 메모리 최적화 (16GB VRAM 타겟)
+micro_batch_size: 1
+gradient_accumulation_steps: 16
+learning_rate: 0.0001
+lr_scheduler: cosine
+
+# 💾 저장 전략 (3, 4, 5에폭 유지)
+evaluation_strategy: steps
+eval_steps: 20
+save_strategy: steps
+save_steps: 20
+save_total_limit: 3
+
+val_set_size: 0.1
+# 🚨 최적 모델 및 조기 종료 핵심 세팅
+load_best_model_at_end: true
+early_stopping_patience: 5    # 3번(300스텝) 동안 안 좋아지면 컷!
+early_stopping_stall_threshold: 0 # 이 정도 수치 변화 없으면 정체된 걸로 간주
+
+# 기타 필수 설정
+metric_for_best_model: eval_loss
+greater_is_better: false
+
+adapter: lora
+lora_r: 128
+lora_alpha: 256
+lora_dropout: 0.05
+
+# Gemma-2 전용 타겟 모듈 (충돌 방지 및 성능 극대화)
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+
+bf16: true
+gradient_checkpointing: true

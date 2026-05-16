@@ -1,0 +1,53 @@
+base_model: google/gemma-2-9b-it
+model_type: Gemma2ForCausalLM      # 🚨 Gemma 2 전용 아키텍처 명시
+tokenizer_type: AutoTokenizer
+
+load_in_4bit: true
+adapter: qlora
+
+# 📊 WandB 설정
+wandb_project: final-eval
+wandb_run_id: gemma-2-9b-sql
+
+datasets:
+  - path: train_final.jsonl
+    type: alpaca
+
+output_dir: ./gemma-2-9b-sql-out
+
+# 🚀 메모리 최적화 (9B 모델 + 16GB VRAM 타이트 세팅)
+sequence_len: 1024                # 🚨 16GB라면 1024가 안전, 여유 있다면 2048 시도
+sample_packing: true
+flash_attention: true             # 🚨 Gemma 2는 Flash Attention 2 필수 지원
+
+lora_r: 64                        # 🚨 9B 모델은 r=128일 때 OOM 위험이 큼, 64로 타협 권장
+lora_alpha: 128
+lora_target_linear: true          # Gemma 2의 모든 리니어 레이어 타겟팅
+
+# 💡 VRAM 16GB 생존을 위한 배치 설정
+micro_batch_size: 1
+gradient_accumulation_steps: 16
+learning_rate: 0.0001             # Gemma 2는 5e-5 ~ 1e-4 사이가 안정적
+optimizer: paged_adamw_8bit       # 🚨 16GB 필수 옵션 (메모리 부족 시 시스템 RAM 활용)
+num_epochs: 5
+bf16: true                        # Gemma 2는 반드시 bf16 권장 (Ampere 이상 GPU)
+gradient_checkpointing: true
+
+# 💾 저장 및 검증 전략
+eval_strategy: steps              # 최신 버전 명칭으로 수정
+eval_steps: 20
+save_strategy: steps
+save_steps: 20
+save_total_limit: 3
+
+val_set_size: 0.1
+load_best_model_at_end: true
+early_stopping_patience: 5
+
+# 기타 필수 설정
+metric_for_best_model: eval_loss
+greater_is_better: false
+
+# 🚨 Gemma 2 특화 패치 (Padding 토큰 이슈 방지)
+special_tokens:
+  pad_token: "<pad>"

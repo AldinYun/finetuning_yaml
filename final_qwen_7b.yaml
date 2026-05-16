@@ -1,0 +1,60 @@
+# 🚨 최신 Qwen Coder Instruct 모델 추천 (SQL 성능 최상위)
+base_model: Qwen/Qwen2.5-Coder-7B-Instruct
+model_type: AutoModelForCausalLM
+tokenizer_type: AutoTokenizer
+trust_remote_code: true
+
+# 🚨 16GB VRAM을 위한 QLoRA 설정 (필수 추가)
+load_in_4bit: true
+adapter: qlora
+
+output_dir: ./qwen-sql-out
+wandb_project: final_eval
+wandb_run_id: Qwen2.5-Coder-7B-eval
+
+datasets:
+  - path: train_final.jsonl
+    type: alpaca
+
+# 🎯 학습 전략
+num_epochs: 5
+sequence_len: 1024
+sample_packing: true
+pad_to_sequence_len: true
+
+# 💡 16GB VRAM 기준 최적 배치 (OOM 발생 시 micro_batch_size: 1 로 하향)
+micro_batch_size: 2
+gradient_accumulation_steps: 8
+learning_rate: 2e-5
+lr_scheduler: cosine
+
+# 💾 저장 및 평가 전략
+eval_strategy: steps          # 최신 버전 명칭으로 수정
+eval_steps: 20
+save_strategy: steps
+save_steps: 20
+save_total_limit: 3
+
+val_set_size: 0.1
+load_best_model_at_end: true
+early_stopping_patience: 5    
+early_stopping_stall_threshold: 0
+
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.05
+
+# ✅ Qwen 표준 타겟 모듈
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+
+bf16: true
+gradient_checkpointing: true
+# Qwen 모델은 unsloth 등 최적화 커널을 잘 먹습니다.
+flash_attention: true

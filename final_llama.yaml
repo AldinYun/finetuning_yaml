@@ -1,0 +1,55 @@
+base_model: meta-llama/Llama-3.2-3B-Instruct
+model_type: LlamaForCausalLM
+tokenizer_type: AutoTokenizer
+
+# 📂 저장 경로 지정 (이제 명확히 여기 저장됩니다)
+output_dir: ./output_llama_final
+
+# 📊 WandB 설정
+wandb_project: final_eval
+wandb_run_id: llama-3.2-3b-eval
+
+datasets:
+  - path: train_final.jsonl
+    type: alpaca
+
+# 🎯 학습 전략
+num_epochs: 5
+sequence_len: 1024
+sample_packing: true
+
+# 16GB VRAM 최적화 배치
+micro_batch_size: 1
+gradient_accumulation_steps: 16
+learning_rate: 0.0001
+lr_scheduler: cosine
+
+# 💾 저장 전략 (3~5에폭 체크포인트 유지)
+# save_total_limit: 3과 save_strategy: epoch을 조합하여 
+# 학습 완료 후 마지막 3, 4, 5에폭 분량만 딱 남깁니다.
+# 💾 저장 전략 (3, 4, 5에폭 유지)
+evaluation_strategy: steps
+eval_steps: 20
+save_strategy: steps
+save_steps: 20
+save_total_limit: 3
+
+val_set_size: 0.1
+# 🚨 최적 모델 및 조기 종료 핵심 세팅
+load_best_model_at_end: true
+early_stopping_patience: 5    # 3번(300스텝) 동안 안 좋아지면 컷!
+early_stopping_stall_threshold: 0 # 이 정도 수치 변화 없으면 정체된 걸로 간주
+
+# 기타 필수 설정
+metric_for_best_model: eval_loss
+greater_is_better: false
+
+
+adapter: lora
+lora_r: 128
+lora_alpha: 256
+lora_dropout: 0.05
+lora_target_linear: true
+
+bf16: true
+gradient_checkpointing: true
